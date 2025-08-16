@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>متجر George Safwat — متجر إلكتروني SPA بالعربية</title>
+  <meta name="description" content="متجر George Safwat — قالب متجر صفحة واحدة (SPA) بالعربية — Tailwind + Vanilla JS" />
+  <!-- Tailwind (CDN للتجربة السريعة) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- أيقونات -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    /* ---------- متغيرات وتنسيقات عامة ---------- */
+    :root { --accent: #F97316; --accent-dark: #EA580C; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+
+    /* تحسين الوصول (focus) */
+    :focus { outline: 3px solid rgba(249,115,22,0.18); outline-offset: 2px; }
+
+    /* ---------- أنيميشن العرض والاختفاء للـ views ---------- */
+    .view { position: relative; transition: opacity 360ms ease, transform 360ms ease; }
+    .view-hidden { opacity: 0; transform: translateY(10px); pointer-events: none; height: 0; overflow: hidden; }
+    .view-visible { opacity: 1; transform: translateY(0); pointer-events: auto; height: auto; }
+
+    /* تأثير تكبير الصور عند hover */
+    .img-hover-scale { transition: transform .35s ease; }
+    .img-hover-scale:hover { transform: scale(1.04); }
+
+    /* تنسيق RTL داخل بطاقات المنتجات */
+    .text-rtl { direction: rtl; text-align: right; }
+
+    /* توست الإشعارات */
+    #toast { transition: transform .28s ease, opacity .28s ease; }
+
+    /* زر سلة عائم */
+    #floatCartBtn { transition: transform .15s ease, box-shadow .15s ease; }
+    #floatCartBtn:active { transform: translateY(2px); }
+
+    /* تدرّج خفيف للبطل */
+    .hero-bg { background: linear-gradient(90deg, rgba(249,115,22,0.06), rgba(255,255,255,0)); }
+  </style>
+</head>
+<body class="antialiased bg-white text-gray-800">
+
+  <!-- ========== رأس الموقع (نافيجيشن ثابت) ========== -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-100">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="h-16 flex items-center justify-between">
+        <!-- شعار واسم المتجر -->
+        <a id="link-home" href="#home" class="flex items-center gap-3" aria-label="الرئيسية">
+          <span class="inline-flex w-10 h-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+            <i class="fa-solid fa-store"></i>
+          </span>
+          <span class="text-xl font-bold">George Safwat</span>
+        </a>
+
+        <!-- روابط (desktop) -->
+        <ul class="hidden md:flex items-center gap-8 font-medium">
+          <li><a class="nav-link hover:text-orange-600" href="#home">الرئيسية</a></li>
+          <li><a class="nav-link hover:text-orange-600" href="#products">المنتجات</a></li>
+          <li><a class="nav-link hover:text-orange-600" href="#about">من نحن</a></li>
+          <li><a class="nav-link hover:text-orange-600" href="#contact">اتصل بنا</a></li>
+        </ul>
+
+        <!-- أيقونات: موبايل وسلة -->
+        <div class="flex items-center gap-3">
+          <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg hover:bg-gray-100" aria-label="قائمة الهاتف"><i class="fa-solid fa-bars text-lg"></i></button>
+
+          <button id="navCartBtn" class="p-2 rounded-lg hover:bg-gray-100 relative" aria-label="سلة">
+            <i class="fa-solid fa-cart-shopping text-xl"></i>
+            <span id="navCartCount" class="absolute -top-1 -left-1 min-w-[1.25rem] h-5 px-1 text-xs grid place-content-center rounded-full bg-orange-500 text-white">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- قائمة الموبايل المنسدلة -->
+      <div id="mobileMenu" class="md:hidden hidden border-t border-gray-100 py-3">
+        <ul class="grid gap-2">
+          <li><a class="block px-2 py-2 rounded hover:bg-gray-50" href="#home">الرئيسية</a></li>
+          <li><a class="block px-2 py-2 rounded hover:bg-gray-50" href="#products">المنتجات</a></li>
+          <li><a class="block px-2 py-2 rounded hover:bg-gray-50" href="#about">من نحن</a></li>
+          <li><a class="block px-2 py-2 rounded hover:bg-gray-50" href="#contact">اتصل بنا</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ========== المحتوى الرئيسي (كل view داخل نفس الملف) ========== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ======= HERO — الرئيسية ======= -->
+    <section id="view-home" class="view view-visible hero-bg rounded-2xl p-8 mb-8">
+      <div class="grid lg:grid-cols-2 gap-8 items-center">
+        <div class="text-rtl">
+          <h1 class="text-4xl sm:text-5xl font-extrabold leading-tight">تسوّق منتجات مميزة — <span class="text-orange-600">George Safwat</span></h1>
+          <p class="mt-4 text-gray-600 max-w-prose">متجر عربي بسيط وسريع — صفحة واحدة فقط، مع تجربة تسوق بسيطة وسلسة.</p>
+          <div class="mt-6 flex gap-3">
+            <a href="#products" class="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-xl shadow">تصفح المنتجات</a>
+            <a href="#contact" class="inline-flex items-center gap-2 border border-gray-200 px-5 py-3 rounded-xl">تواصل معنا</a>
+          </div>
+        </div>
+        <div class="rounded-xl overflow-hidden shadow-lg">
+          <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1200&q=60" alt="منتجات مميزة" class="w-full h-64 md:h-80 object-cover img-hover-scale" loading="lazy">
+        </div>
+      </div>
+    </section>
+
+    <!-- ======= PRODUCTS LIST ======= -->
+    <section id="view-products" class="view view-hidden">
+      <div class="flex items-end justify-between mb-6">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold">المنتجات</h2>
+          <p class="text-gray-600">اختَر من مجموعتنا — اضغط على أي منتج لعرض التفاصيل.</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label for="search" class="sr-only">بحث</label>
+          <div class="relative">
+            <input id="search" type="search" placeholder="ابحث عن منتج..." class="w-56 rounded-xl border border-gray-200 focus:border-orange-400 focus:ring-orange-400 pr-10 pl-4 py-2 text-right" />
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- شبكة المنتجات (تُملأ ديناميكيًا) -->
+      <div id="productGrid" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+    </section>
+
+    <!-- ======= PRODUCT DETAIL VIEW (معاد استخدامها لكل منتج) ======= -->
+    <section id="view-product-detail" class="view view-hidden">
+      <div class="mb-4 flex items-center justify-between">
+        <button id="backToProducts" class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 hover:bg-gray-50">
+          <i class="fa-solid fa-chevron-right"></i> العودة للمنتجات
+        </button>
+        <div class="text-right">
+          <div id="detailName" class="text-lg font-semibold"></div>
+          <div id="detailPrice" class="text-orange-600 font-bold"></div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-8 items-start">
+        <div>
+          <div class="rounded-2xl overflow-hidden shadow">
+            <img id="detailImage" src="" alt="" class="w-full h-96 object-cover" loading="lazy">
+          </div>
+        </div>
+
+        <div class="text-rtl space-y-4">
+          <h3 id="detailName2" class="text-2xl font-bold"></h3>
+          <p id="detailDesc" class="text-gray-700 leading-relaxed"></p>
+
+          <div class="flex items-center gap-4">
+            <div>
+              <label class="block text-sm text-gray-600">الكمية</label>
+              <div class="inline-flex items-center rounded-lg border">
+                <button id="qtyMinus" class="px-3 py-2 hover:bg-gray-50" aria-label="نقص">-</button>
+                <input id="qtyInput" type="number" min="1" value="1" class="w-16 text-center border-none outline-none" />
+                <button id="qtyPlus" class="px-3 py-2 hover:bg-gray-50" aria-label="زيادة">+</button>
+              </div>
+            </div>
+
+            <div class="ml-auto text-right">
+              <div class="text-sm text-gray-600">المجموع</div>
+              <div id="detailTotal" class="text-xl font-bold text-orange-600"></div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 mt-4">
+            <button id="buyWhatsapp" class="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-3 rounded-xl">
+              <i class="fa-brands fa-whatsapp"></i> شراء عبر واتساب
+            </button>
+            <button id="addToCartDetail" class="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-4 py-3 rounded-xl">
+              <i class="fa-solid fa-cart-plus"></i> أضف إلى السلة
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======= ABOUT ======= -->
+    <section id="view-about" class="view view-hidden text-right">
+      <h2 class="text-2xl font-bold mb-2">من نحن</h2>
+      <p class="text-gray-600 max-w-3xl">متجر George Safwat — قالب تجريبي لمتجر صفحة واحدة بالعربية. صُمّم ليكون قاعدة قابلة للتخصيص بسهولة.</p>
+    </section>
+
+    <!-- ======= CONTACT ======= -->
+    <section id="view-contact" class="view view-hidden text-right">
+      <h2 class="text-2xl font-bold mb-2">اتصل بنا</h2>
+      <p class="text-gray-600 mb-4">ارسل لنا رسالة — النموذج يتحقق من المدخلات عبر JavaScript (بدون backend) ويعرض إشعار "تم الإرسال".</p>
+
+      <form id="contactForm" class="max-w-2xl grid gap-4">
+        <div>
+          <label class="block text-sm font-medium">الاسم</label>
+          <input id="c_name" type="text" class="w-full rounded-lg border px-3 py-2" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium">البريد الإلكتروني</label>
+          <input id="c_email" type="email" class="w-full rounded-lg border px-3 py-2" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium">الرسالة</label>
+          <textarea id="c_message" rows="5" class="w-full rounded-lg border px-3 py-2" required></textarea>
+        </div>
+        <div class="flex gap-3">
+          <button type="submit" class="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-3 rounded-xl">أرسل الرسالة</button>
+          <button id="contactClear" type="button" class="border px-5 py-3 rounded-xl hover:bg-gray-50">مسح الحقول</button>
+        </div>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- ======= زر سلة عائم ======= -->
+  <button id="floatCartBtn" class="fixed bottom-6 left-6 z-40 bg-orange-500 hover:bg-orange-600 text-white rounded-full shadow-lg w-14 h-14 grid place-content-center" aria-label="سلة المشتريات">
+    <i class="fa-solid fa-cart-shopping text-xl"></i>
+    <span id="floatCartCount" class="absolute -top-1 -left-1 min-w-[1.25rem] h-5 px-1 text-xs grid place-content-center rounded-full bg-black/80 text-white">0</span>
+  </button>
+
+  <!-- ======= شريط السلة الجانبي ======= -->
+  <aside id="cartSidebar" class="fixed top-0 right-0 h-full w-full sm:w-[420px] bg-white shadow-xl z-50 translate-x-full transition-transform">
+    <div class="flex items-center justify-between p-4 border-b">
+      <h3 class="font-semibold">سلة المشتريات</h3>
+      <button id="closeCartBtn" class="p-2 rounded hover:bg-gray-100" aria-label="إغلاق السلة"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="cartItems" class="p-4 flex-1 overflow-auto"></div>
+    <div class="p-4 border-t">
+      <div class="flex items-center justify-between font-semibold mb-3">
+        <span>المجموع الفرعي</span>
+        <span id="cartSubtotal">$0.00</span>
+      </div>
+      <div class="flex gap-3">
+        <button id="checkoutBtn" class="flex-1 inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-3 rounded-xl">
+          <i class="fa-brands fa-whatsapp"></i> الطلب عبر واتساب
+        </button>
+        <button id="clearCartBtn" class="px-4 py-3 rounded-xl border hover:bg-gray-50">تفريغ</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Overlay لتعتيم الخلفية عند فتح السلة -->
+  <div id="overlay" class="fixed inset-0 bg-black/30 z-40 hidden"></div>
+
+  <!-- Toast إشعارات قصيرة -->
+  <div id="toast" aria-live="polite" class="fixed bottom-6 left-6 z-50 bg-orange-500 text-white px-4 py-2 rounded-lg shadow-lg opacity-0 translate-y-6">تمت الإضافة</div>
+
+  <!-- Footer -->
+  <footer class="border-t mt-12 py-6 text-center text-sm text-gray-600">
+    © <span id="year"></span> George Safwat — جميع الحقوق محفوظة
+  </footer>
+
+  <!-- ========================= JavaScript مدمج بالكامل ========================= -->
+  <script>
+    /* =================== الإعدادات الأساسية والبيانات =================== */
+    // ضع رقم واتساب هنا بصيغة دولية بدون علامة +، مثال لمصر: 20XXXXXXXXX
+    const WHATSAPP_PHONE = '201002804130';
+
+    // Formatter للعملة (تعديل العملة حسب حاجتك)
+const CURRENCY = new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP' });
+
+
+    // مصفوفة المنتجات — عدّل/أضف بسهولة
+    const products = [
+      { id: 'p1', name: 'فرشاة أسنان من الخيزران', image: 'https://images.unsplash.com/photo-1526045612212-70caf35c14df?auto=format&fit=crop&w=800&q=80', price: 5.99, desc: 'فرشاة صديقة للبيئة مصنوعة من الخيزران مع شعيرات ناعمة تحافظ على صحة الفم.' },
+      { id: 'p2', name: 'قنينة ماء ستانلس ستيل', image: 'https://images.unsplash.com/photo-1523961131990-5ea7c61b2107?auto=format&fit=crop&w=800&q=80', price: 18.5, desc: 'قنينة متينة تحافظ على حرارة المشروبات أو برودتها لساعات طويلة.' },
+      { id: 'p3', name: 'حقيبة قطن عضوي', image: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=800&q=80', price: 12.0, desc: 'حقيبة خفيفة ومتينة قابلة لإعادة الاستخدام لتقليل البلاستيك.' },
+      { id: 'p4', name: 'كوب خزفي أنيق', image: 'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=800&q=80', price: 9.75, desc: 'كوب خزفي سعة 350 مل، مناسب للقهوة والشاي، وآمن للمايكروويف.' },
+      { id: 'p5', name: 'نبتة صغيرة للمكتب', image: 'https://images.unsplash.com/photo-1523413651479-597eb2da0ad6?auto=format&fit=crop&w=800&q=80', price: 14.99, desc: 'نبات جميل يعطي لمسة طبيعية للمكتب ويحتاج عناية قليلة.' },
+      { id: 'p6', name: 'شاحن لاسلكي سريع', image: 'https://images.unsplash.com/photo-1545239351-1141bd82e8a6?auto=format&fit=crop&w=800&q=80', price: 21.0, desc: 'شاحن لاسلكي يدعم الشحن السريع مع واجهة USB-C.' },
+      { id: 'p7', name: 'شمعة صويا معطرة', image: 'https://images.unsplash.com/photo-1481349518771-20055b2a7b24?auto=format&fit=crop&w=800&q=80', price: 11.25, desc: 'شمعة مصنوعة من شمع الصويا برائحة هادئة ومتعطرة.' },
+      { id: 'p8', name: 'طقم دفاتر أنيق', image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=80', price: 7.5, desc: 'مجموعة دفاتر مكونة من 3 قطع بمقاسات مختلفة ومناسبة للملاحظات اليومية.' }
+    ];
+
+    /* =================== حالة السلة (محفوظة في localStorage) =================== */
+    let cart = loadCart(); // شكل: { productId: qty }
+
+    /* =================== عناصر DOM الأساسية =================== */
+    const views = {
+      home: document.getElementById('view-home'),
+      products: document.getElementById('view-products'),
+      productDetail: document.getElementById('view-product-detail'),
+      about: document.getElementById('view-about'),
+      contact: document.getElementById('view-contact')
+    };
+
+    const productGrid = document.getElementById('productGrid');
+    const searchInput = document.getElementById('search') || null;
+
+    const detailImage = document.getElementById('detailImage');
+    const detailName = document.getElementById('detailName');
+    const detailName2 = document.getElementById('detailName2');
+    const detailDesc = document.getElementById('detailDesc');
+    const detailPrice = document.getElementById('detailPrice');
+    const detailTotal = document.getElementById('detailTotal');
+    const qtyInput = document.getElementById('qtyInput');
+    const qtyPlus = document.getElementById('qtyPlus');
+    const qtyMinus = document.getElementById('qtyMinus');
+    const buyWhatsapp = document.getElementById('buyWhatsapp');
+    const addToCartDetail = document.getElementById('addToCartDetail');
+    const backToProducts = document.getElementById('backToProducts');
+
+    const floatCartBtn = document.getElementById('floatCartBtn');
+    const navCartBtn = document.getElementById('navCartBtn');
+    const cartSidebar = document.getElementById('cartSidebar');
+    const cartItemsEl = document.getElementById('cartItems');
+    const closeCartBtn = document.getElementById('closeCartBtn');
+    const overlay = document.getElementById('overlay');
+    const navCartCount = document.getElementById('navCartCount');
+    const floatCartCount = document.getElementById('floatCartCount');
+    const cartSubtotalEl = document.getElementById('cartSubtotal');
+    const checkoutBtn = document.getElementById('checkoutBtn');
+    const clearCartBtn = document.getElementById('clearCartBtn');
+
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+
+    const toastEl = document.getElementById('toast');
+    const yearEl = document.getElementById('year');
+
+    // عناصر نموذج التواصل
+    const contactForm = document.getElementById('contactForm');
+    const contactClear = document.getElementById('contactClear');
+
+    /* =================== تهيئة عند التحميل =================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      yearEl.textContent = new Date().getFullYear();
+      renderProducts(products);      // عرض البطاقات في الصفحة
+      updateCartUI();                // تهيئة واجهة السلة من التخزين
+      handleRouting();               // راوتر حسب الهاش
+    });
+
+    /* =================== دوال عرض المنتجات (ديناميكي) =================== */
+    function productCardHTML(p) {
+      return `
+        <article class="group rounded-2xl border border-gray-100 overflow-hidden hover:shadow-sm bg-white">
+          <div class="aspect-[4/3] overflow-hidden bg-gray-50">
+            <img src="${p.image}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover img-hover-scale" loading="lazy"/>
+          </div>
+          <div class="p-4 space-y-2 text-right text-rtl">
+            <h3 class="font-semibold text-lg leading-snug">${escapeHtml(p.name)}</h3>
+            <p class="text-sm text-gray-600 min-h-[2rem]">${escapeHtml(p.desc)}</p>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-base font-semibold text-orange-600">${CURRENCY.format(p.price)}</span>
+              <div class="flex items-center gap-2">
+                <button class="px-3 py-2 rounded-lg border hover:bg-gray-50" data-view="${p.id}">عرض</button>
+                <button class="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-3 py-2 rounded-lg" data-add="${p.id}">
+                  <i class="fa-solid fa-plus"></i> سلة
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function renderProducts(list) {
+      productGrid.innerHTML = list.map(productCardHTML).join('');
+    }
+
+    /* =================== بحث مباشر (live search) =================== */
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        const q = e.target.value.toLowerCase().trim();
+        const filtered = products.filter(p => (`${p.name} ${p.desc}`).toLowerCase().includes(q));
+        renderProducts(filtered);
+      });
+    }
+
+    /* =================== تفويض أحداث النقر على صفحة كاملة =================== */
+    document.addEventListener('click', (ev) => {
+      // زر عرض تفاصيل ينتج hash product-{id}
+      const viewBtn = ev.target.closest('[data-view]');
+      if (viewBtn) {
+        const id = viewBtn.getAttribute('data-view');
+        location.hash = `product-${id}`; // راوتر يعالج العرض
+        return;
+      }
+
+      // زر إضافة للسلة
+      const addBtn = ev.target.closest('[data-add]');
+      if (addBtn) {
+        const id = addBtn.getAttribute('data-add');
+        addToCart(id);
+        showToast('تمت إضافة المنتج إلى السلة');
+        return;
+      }
+    });
+
+    /* =================== تفاصيل المنتج (صفحة واحدة قابلة لإعادة الاستخدام) =================== */
+    let currentDetailProduct = null;
+
+    function openProductDetail(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) {
+        navigateTo('products');
+        return;
+      }
+      currentDetailProduct = p;
+
+      // ملء حقول التفاصيل
+      detailImage.src = p.image;
+      detailImage.alt = p.name;
+      detailName.textContent = p.name;
+      detailName2.textContent = p.name;
+      detailDesc.textContent = p.desc;
+      detailPrice.textContent = CURRENCY.format(p.price);
+      qtyInput.value = 1;
+      updateDetailTotal();
+
+      // إظهار view تفاصيل المنتج
+      navigateTo('productDetail');
+      buyWhatsapp.focus();
+    }
+
+    function updateDetailTotal() {
+      const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
+      const total = (currentDetailProduct ? currentDetailProduct.price : 0) * qty;
+      detailTotal.textContent = CURRENCY.format(total);
+    }
+
+    qtyPlus.addEventListener('click', () => { qtyInput.value = parseInt(qtyInput.value||'1') + 1; updateDetailTotal(); });
+    qtyMinus.addEventListener('click', () => { qtyInput.value = Math.max(1, parseInt(qtyInput.value||'1') - 1); updateDetailTotal(); });
+    qtyInput.addEventListener('input', () => { if (!qtyInput.value || parseInt(qtyInput.value) < 1) qtyInput.value = 1; updateDetailTotal(); });
+
+    // أضف من صفحة التفاصيل
+    addToCartDetail.addEventListener('click', () => {
+      if (!currentDetailProduct) return;
+      const qty = Math.max(1, parseInt(qtyInput.value || '1'));
+      for (let i = 0; i < qty; i++) addToCart(currentDetailProduct.id, true);
+      showToast('تمت إضافة المنتج (الكمية المحددة) إلى السلة');
+    });
+
+    // شراء عبر واتساب من صفحة التفاصيل (كل التفاصيل)
+    buyWhatsapp.addEventListener('click', () => {
+      if (!currentDetailProduct) return;
+      const qty = Math.max(1, parseInt(qtyInput.value||'1'));
+      const total = currentDetailProduct.price * qty;
+      const lines = [
+        `طلب جديد من متجر George Safwat`,
+        ``,
+        `المنتج: ${currentDetailProduct.name}`,
+        `الوصف: ${currentDetailProduct.desc}`,
+        `سعر الوحدة: ${CURRENCY.format(currentDetailProduct.price)}`,
+        `الكمية: ${qty}`,
+        `المجموع: ${CURRENCY.format(total)}`
+      ];
+      const encoded = encodeURIComponent(lines.join('\n'));
+      const url = `https://wa.me/${WHATSAPP_PHONE}?text=${encoded}`;
+      window.open(url, '_blank');
+    });
+
+    backToProducts.addEventListener('click', () => { location.hash = 'products'; });
+
+    /* =================== إدارة السلة =================== */
+    function loadCart() {
+      try { return JSON.parse(localStorage.getItem('gs_cart') || '{}'); } catch { return {}; }
+    }
+    function saveCart() { localStorage.setItem('gs_cart', JSON.stringify(cart)); }
+
+    // إضافة للسلة (silent === true لمنع توست إضافي)
+    function addToCart(id, silent=false) {
+      cart[id] = (cart[id] || 0) + 1;
+      saveCart();
+      updateCartUI();
+      if (!silent) showToast('تمت إضافة المنتج إلى السلة');
+    }
+
+    function setQty(id, qty) {
+      if (qty <= 0) delete cart[id]; else cart[id] = qty;
+      saveCart();
+      updateCartUI();
+    }
+
+    function clearCart() {
+      cart = {};
+      saveCart();
+      updateCartUI();
+    }
+
+    function cartEntries() {
+      return Object.entries(cart)
+        .map(([id, qty]) => ({ product: products.find(p => p.id === id), qty }))
+        .filter(x => x.product);
+    }
+
+    function cartTotals() {
+      const entries = cartEntries();
+      const subtotal = entries.reduce((s, e) => s + e.product.price * e.qty, 0);
+      const count = entries.reduce((s, e) => s + e.qty, 0);
+      return { entries, subtotal, count };
+    }
+
+    function updateCartUI() {
+      const { entries, subtotal, count } = cartTotals();
+      navCartCount.textContent = count;
+      floatCartCount.textContent = count;
+
+      if (entries.length === 0) {
+        cartItemsEl.innerHTML = `<div class="py-10 text-center text-gray-600">السلة فارغة.</div>`;
+      } else {
+        cartItemsEl.innerHTML = entries.map(({ product, qty }) => `
+          <div class="py-4 flex gap-3 items-center">
+            <img src="${product.image}" alt="${escapeHtml(product.name)}" class="w-16 h-16 rounded-lg object-cover bg-gray-50" loading="lazy" />
+            <div class="flex-1 text-right">
+              <h4 class="font-medium">${escapeHtml(product.name)}</h4>
+              <div class="text-sm text-gray-600">${CURRENCY.format(product.price)} × ${qty}</div>
+              <div class="mt-2 inline-flex items-center gap-2" aria-label="التحكم بالكمية">
+                <button data-dec="${product.id}" class="p-2 rounded-lg border hover:bg-gray-50">-</button>
+                <span class="min-w-[2ch] text-center">${qty}</span>
+                <button data-inc="${product.id}" class="p-2 rounded-lg border hover:bg-gray-50">+</button>
+                <button data-remove="${product.id}" class="ml-3 text-gray-500 hover:text-red-600" aria-label="إزالة"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+            <div class="font-semibold">${CURRENCY.format(product.price * qty)}</div>
+          </div>
+        `).join('');
+      }
+
+      cartSubtotalEl.textContent = CURRENCY.format(subtotal);
+    }
+
+    // تفويض أحداث داخل حاوية السلة
+    cartItemsEl.addEventListener('click', (e) => {
+      const inc = e.target.closest('[data-inc]');
+      const dec = e.target.closest('[data-dec]');
+      const rem = e.target.closest('[data-remove]');
+      if (inc) { const id = inc.getAttribute('data-inc'); setQty(id, (cart[id]||0) + 1); }
+      if (dec) { const id = dec.getAttribute('data-dec'); setQty(id, (cart[id]||0) - 1); }
+      if (rem) { const id = rem.getAttribute('data-remove'); setQty(id, 0); }
+    });
+
+    // فتح سلة — ربط الأزرار
+    floatCartBtn.addEventListener('click', openCart);
+    navCartBtn.addEventListener('click', openCart);
+    closeCartBtn.addEventListener('click', closeCart);
+    overlay.addEventListener('click', closeCart);
+
+    function openCart() {
+      cartSidebar.classList.remove('translate-x-full');
+      overlay.classList.remove('hidden');
+      overlay.style.opacity = '1';
+    }
+    function closeCart() {
+      cartSidebar.classList.add('translate-x-full');
+      overlay.style.opacity = '0';
+      overlay.addEventListener('transitionend', () => overlay.classList.add('hidden'), { once: true });
+    }
+
+    // زر تفريغ السلة
+    clearCartBtn.addEventListener('click', () => {
+      if (!confirm('هل ترغب بتفريغ السلة؟')) return;
+      clearCart();
+      showToast('تم تفريغ السلة');
+    });
+
+    // فتح واتساب من السلة: يرسل كل البنود
+    checkoutBtn.addEventListener('click', () => {
+      const { entries, subtotal } = cartTotals();
+      if (!entries.length) { showToast('السلة فارغة.'); return; }
+      const lines = entries.map(e => `• ${e.product.name} x${e.qty} — ${CURRENCY.format(e.product.price * e.qty)}`);
+      const message = ['طلب جديد من متجر George Safwat', '', ...lines, '', `المجموع: ${CURRENCY.format(subtotal)}`].join('\n');
+      const url = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
+      window.open(url, '_blank');
+    });
+
+    /* =================== توست إشعارات قصيرة =================== */
+    let toastTimer = null;
+    function showToast(msg, ms = 1800) {
+      toastEl.textContent = msg;
+      toastEl.style.opacity = '1';
+      toastEl.style.transform = 'translateY(0)';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.style.opacity = '0';
+        toastEl.style.transform = 'translateY(12px)';
+      }, ms);
+    }
+
+    /* =================== راوتر بسيط عبر الهاش (hash) =================== */
+    window.addEventListener('hashchange', handleRouting);
+
+    function handleRouting() {
+      const hash = location.hash.replace(/^#/, '') || 'home';
+      // إذا كان product-
+      if (hash.startsWith('product-')) {
+        const id = hash.replace('product-', '');
+        openProductDetail(id);
+        return;
+      }
+      // خلاف ذلك، تبديل الـviews العادية
+      switch (hash) {
+        case 'home': navigateTo('home'); break;
+        case 'products': navigateTo('products'); break;
+        case 'about': navigateTo('about'); break;
+        case 'contact': navigateTo('contact'); break;
+        default: navigateTo('home'); break;
+      }
+    }
+
+    // دالة التنقل: إظهار view واستتباب الوصول
+    function navigateTo(name) {
+      const targetView = (name === 'home') ? views.home :
+                         (name === 'products') ? views.products :
+                         (name === 'productDetail') ? views.productDetail :
+                         (name === 'about') ? views.about :
+                         (name === 'contact') ? views.contact :
+                         views.home;
+      Object.values(views).forEach(v => {
+        if (v === targetView) { v.classList.remove('view-hidden'); v.classList.add('view-visible'); }
+        else { v.classList.remove('view-visible'); v.classList.add('view-hidden'); }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // استدعاء الراوتر عند التحميل الأول
+    function handleRoutingOnLoad() {
+      const h = location.hash.replace(/^#/, '');
+      if (!h) { navigateTo('home'); return; }
+      handleRouting();
+    }
+    handleRoutingOnLoad();
+
+    /* =================== روابط التنقل الداخلية (لا تمنع الهاش) =================== */
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', () => { /* نترك الهاش يقوم بعمله */ });
+    });
+
+    /* =================== نموذج الاتصال — تحقق بسيط بالـJS =================== */
+    if (contactForm) {
+      contactForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('c_name').value.trim();
+        const email = document.getElementById('c_email').value.trim();
+        const message = document.getElementById('c_message').value.trim();
+        if (!name || !email || !message) { showToast('يرجى ملء جميع الحقول'); return; }
+        if (!/^\S+@\S+\.\S+$/.test(email)) { showToast('الرجاء إدخال بريد إلكتروني صحيح'); return; }
+        // لا يوجد backend — نظهر إشعار نجاح ونمسح الحقول
+        showToast('تم إرسال الرسالة — شكرًا لتواصلك');
+        contactForm.reset();
+      });
+      contactClear.addEventListener('click', () => contactForm.reset());
+    }
+
+    /* =================== وظائف مساعدة عامة =================== */
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    /* =================== تهيئة وعرض المنتجات والدعم للهاش العميق =================== */
+    // عرض البطاقات لأول مرة
+    function ensureProductsRendered() {
+      if (!productGrid.childElementCount) renderProducts(products);
+    }
+    ensureProductsRendered();
+
+    // عندما يضغط المستخدم "عرض" أو أي بطاقة، سيتم تعيين الهاش (تمت معالجته في تفويض النقر أعلاه)
+    // لكن نحتاج أيضاً للتعامل مع فتح المنتجات عبر الهاش مباشرة عند تحميل الصفحة:
+    window.addEventListener('hashchange', () => {
+      const h = location.hash.replace(/^#/, '');
+      if (h.startsWith('product-')) {
+        const id = h.replace('product-', '');
+        openProductDetail(id);
+      }
+    });
+
+    /* =================== دوال إضافية (عرض منتج عند الهاش/تحميل) =================== */
+    // دالة مساعدة لفتح تفاصيل المنتج بواسطة id
+    function openProductDetail(id) {
+      openProductDetailImpl(id); // فصل لسهولة القراءة
+    }
+
+    function openProductDetailImpl(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) { navigateTo('products'); return; }
+      // ملء المحتوى
+      currentDetailProduct = p;
+      detailImage.src = p.image;
+      detailImage.alt = p.name;
+      detailName.textContent = p.name;
+      detailName2.textContent = p.name;
+      detailDesc.textContent = p.desc;
+      detailPrice.textContent = CURRENCY.format(p.price);
+      qtyInput.value = 1;
+      updateDetailTotal();
+      navigateTo('productDetail');
+    }
+
+    // make productGrid clickable via أزرار "عرض" تم تعيينهم أثناء renderProducts
+    // لكن تأكد أن عند تحميل الصفحة مع #products نعيد ريندر للبطاقات
+    window.addEventListener('load', () => {
+      renderProducts(products);
+    });
+
+    /* =================== renderProducts (يتأكد من وجود البطاقات) =================== */
+    function renderProducts(list) {
+      productGrid.innerHTML = list.map(productCardHTML).join('');
+    }
+
+    /* =================== دوال زيادة/نقص/إزالة من أي مكان (تفويض عام) =================== */
+    document.addEventListener('click', (e) => {
+      const inc = e.target.closest('[data-inc]');
+      const dec = e.target.closest('[data-dec]');
+      const rem = e.target.closest('[data-remove]');
+      if (inc) { const id = inc.getAttribute('data-inc'); setQty(id, (cart[id]||0) + 1); }
+      if (dec) { const id = dec.getAttribute('data-dec'); setQty(id, (cart[id]||0) - 1); }
+      if (rem) { const id = rem.getAttribute('data-remove'); setQty(id, 0); }
+    });
+
+    /* =================== زر قائمة الموبايل لتفعيل/إخفاء القائمة ======== */
+    mobileMenuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+
+    /* =================== حماية لفتح المنتج عندما يكتب المستخدم روابط مباشرة ======== */
+    // عند تواجد hash مثل #product-p3 عند التحميل -> نعرض المنتج
+    (function openIfProductHashOnLoad() {
+      const h = location.hash.replace(/^#/, '');
+      if (h.startsWith('product-')) {
+        const id = h.replace('product-', '');
+        setTimeout(() => openProductDetailImpl(id), 60);
+      }
+    })();
+
+    /* =================== انتهاء السكربت =================== */
+  </script>
+</body>
+</html>
